@@ -1,0 +1,9 @@
+# Testing & Linting Detection
+pytest==8.3.4
+flake8==7.1.1
+black==24.10.0
+mypy==1.13.0
+bandit==1.8.0
+
+# Security Scanning
+semgrep==1.95.0

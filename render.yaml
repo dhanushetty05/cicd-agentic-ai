@@ -1,0 +1,26 @@
+services:
+  # Backend API Service
+  - type: web
+    name: autofix-backend
+    runtime: python
+    region: oregon
+    plan: free  # Change to 'starter' for production ($7/month)
+    branch: main
+    buildCommand: pip install -r backend/requirements.txt
+    startCommand: cd backend && uvicorn main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: GOOGLE_API_KEY
+        sync: false  # Manually set in Render dashboard
+      - key: GITHUB_TOKEN
+        sync: false  # Manually set in Render dashboard (optional)
+      - key: OPENAI_API_KEY
+        sync: false  # Optional, if using OpenAI instead of Gemini
+      - key: PYTHON_VERSION
+        value: "3.12.0"
+      - key: LOG_LEVEL
+        value: info
+      - key: PYTHONUNBUFFERED
+        value: "1"
+      - key: PYTHONDONTWRITEBYTECODE
+        value: "1"
