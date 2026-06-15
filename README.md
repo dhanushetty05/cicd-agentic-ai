@@ -1516,8 +1516,8 @@ Built with best-in-class technologies:
 
 Connect with me:
 - GitHub: [@dhanushetty05](https://github.com/dhanushetty05)
-- LinkedIn: [Your LinkedIn](https://linkedin.com/in/yourprofile)
-- Email: your.email@example.com
+- LinkedIn: [Your LinkedIn](www.linkedin.com/in/m-g-dhanush)
+- Email: mgdhanush2005@gmail.com
 
 ---
 
