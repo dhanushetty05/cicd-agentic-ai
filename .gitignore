@@ -12,6 +12,7 @@ dist
 dist-ssr
 *.local
 
+
 # Environment variables
 .env
 .env.local
@@ -27,3 +28,16 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Ignore Markdown files
+DEPLOY_QUICKSTART.md
+HOW_TO_RUN.md
+RESUME_VERIFICATION.md
+START_HERE.md
+START_APP.bat
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
