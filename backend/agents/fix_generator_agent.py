@@ -111,39 +111,141 @@ class FixGeneratorAgent:
     async def _gemini_fix(
         self, content: str, error_context: str, bug_type: str, line_num: int
     ) -> Optional[str]:
-        """Use Google Gemini to generate a minimal fix."""
-        prompt = f"""You are an expert code repair agent. Fix the following {bug_type} bug.
+        """Use Google Gemini to generate a minimal fix using §6 prompt template."""
+        # Extract language from content
+        language = self._detect_language(content)
+        
+        # Get context with line numbers (§6 specification)
+        code_context = self._optimize_context_for_llm(content, line_num)
+        
+        # §6 EXACT PROMPT TEMPLATE
+        prompt = f"""You are an expert software engineer fixing a {bug_type} bug.
 
-ERROR CONTEXT:
+Context:
+- File: [current file]
+- Line: {line_num}
+- Language: {language}
+- Framework: {self._detect_framework(content)}
+
+Error:
 {error_context}
 
-FILE CONTENT (around line {line_num}):
-{content[:3000]}
+Current Code:
+```{language}
+{code_context}
+```
 
-Return ONLY the complete fixed file content. No explanations. No markdown code blocks.
-The fix should be minimal - change only what's necessary to fix the {bug_type} error."""
+Task: Generate ONLY the corrected code for lines around {line_num}. Do NOT include explanations or markdown formatting.
+
+Requirements:
+1. Fix must resolve the {bug_type} error
+2. Preserve code style and indentation
+3. Maintain backward compatibility
+4. Follow {language} best practices
+
+Output Format:
+<corrected_code>
+[your fixed code here]
+</corrected_code>"""
 
         try:
             response = self.gemini_model.generate_content(prompt)
-            return response.text.strip()
+            result = response.text.strip()
+            
+            # §6: Strip and reject anything outside <corrected_code> tags
+            match = re.search(r'<corrected_code>(.*?)</corrected_code>', result, re.DOTALL)
+            if match:
+                return match.group(1).strip()
+            else:
+                print("[Gemini] No <corrected_code> tags found, rejecting response")
+                return None
+                
         except Exception as e:
             print(f"[Gemini] Error: {e}")
             return None
 
+    def _optimize_context_for_llm(self, content: str, line_num: int, max_chars: int = 8000) -> str:
+        """
+        §6 Context extraction with token-budget truncation.
+        Extract ±10 lines around the failing line, numbered, capped at ~8000 chars.
+        """
+        lines = content.splitlines()
+        start = max(0, line_num - 10)
+        end = min(len(lines), line_num + 10)
+        
+        # Number the lines
+        numbered = [f"{i+1:4d} | {lines[i]}" for i in range(start, end)]
+        context_str = "\n".join(numbered)
+        
+        # Truncate if too long (§6 spec)
+        if len(context_str) > max_chars:
+            fs = max(0, line_num - 5)
+            fe = min(len(lines), line_num + 5)
+            numbered = [f"{i+1:4d} | {lines[i]}" for i in range(fs, fe)]
+            context_str = "\n".join(numbered)
+        
+        return context_str
+    
+    def _detect_language(self, content: str) -> str:
+        """Detect programming language from content."""
+        if "import " in content or "def " in content or "class " in content:
+            return "python"
+        elif "function " in content or "const " in content or "let " in content:
+            return "javascript"
+        elif "interface " in content or ": string" in content or ": number" in content:
+            return "typescript"
+        return "unknown"
+    
+    def _detect_framework(self, content: str) -> str:
+        """Detect framework from content."""
+        if "django" in content.lower() or "from django" in content:
+            return "Django"
+        elif "flask" in content.lower() or "from flask" in content:
+            return "Flask"
+        elif "fastapi" in content.lower():
+            return "FastAPI"
+        elif "react" in content.lower() or "useState" in content:
+            return "React"
+        elif "express" in content.lower():
+            return "Express"
+        return "Standard"
+
     async def _openai_fix(
         self, content: str, error_context: str, bug_type: str, line_num: int
     ) -> Optional[str]:
-        """Use OpenAI GPT-4 to generate a minimal fix."""
-        prompt = f"""You are an expert code repair agent. Fix the following {bug_type} bug.
+        """Use OpenAI GPT-4 to generate a minimal fix using §6 prompt template."""
+        language = self._detect_language(content)
+        code_context = self._optimize_context_for_llm(content, line_num)
+        
+        # §6 EXACT PROMPT TEMPLATE
+        prompt = f"""You are an expert software engineer fixing a {bug_type} bug.
 
-ERROR CONTEXT:
+Context:
+- File: [current file]
+- Line: {line_num}
+- Language: {language}
+- Framework: {self._detect_framework(content)}
+
+Error:
 {error_context}
 
-FILE CONTENT (around line {line_num}):
-{content[:3000]}
+Current Code:
+```{language}
+{code_context}
+```
 
-Return ONLY the complete fixed file content. No explanations. No markdown code blocks.
-The fix should be minimal - change only what's necessary to fix the {bug_type} error."""
+Task: Generate ONLY the corrected code for lines around {line_num}. Do NOT include explanations or markdown formatting.
+
+Requirements:
+1. Fix must resolve the {bug_type} error
+2. Preserve code style and indentation
+3. Maintain backward compatibility
+4. Follow {language} best practices
+
+Output Format:
+<corrected_code>
+[your fixed code here]
+</corrected_code>"""
 
         try:
             response = await self.openai_client.chat.completions.create(
@@ -152,7 +254,16 @@ The fix should be minimal - change only what's necessary to fix the {bug_type} e
                 temperature=0.1,
                 max_tokens=4000,
             )
-            return response.choices[0].message.content.strip()
+            result = response.choices[0].message.content.strip()
+            
+            # §6: Strip and reject anything outside <corrected_code> tags
+            match = re.search(r'<corrected_code>(.*?)</corrected_code>', result, re.DOTALL)
+            if match:
+                return match.group(1).strip()
+            else:
+                print("[OpenAI] No <corrected_code> tags found, rejecting response")
+                return None
+                
         except Exception as e:
             print(f"[OpenAI] Error: {e}")
             return None

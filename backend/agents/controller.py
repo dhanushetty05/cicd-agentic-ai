@@ -24,7 +24,7 @@ from utils.project_detector import detect_project_type, install_dependencies, di
 from utils.scoring import calculate_score
 
 
-MAX_ITERATIONS = 3
+MAX_ITERATIONS = 5
 
 
 class AgentController:

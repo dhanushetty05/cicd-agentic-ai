@@ -13,10 +13,15 @@ dist-ssr
 *.local
 
 
-# Environment variables
+# Environment variables - SENSITIVE!
 .env
+.env.*
 .env.local
 .env.production
+.env.development
+backend/.env
+backend/.env.*
+*.env
 
 # Editor directories and files
 .vscode/*
@@ -29,15 +34,79 @@ dist-ssr
 *.sln
 *.sw?
 
-# Ignore Markdown files
+# Ignore Markdown files (documentation/guides)
 DEPLOY_QUICKSTART.md
 HOW_TO_RUN.md
-RESUME_VERIFICATION.md
 START_HERE.md
+DEPLOYMENT_GUIDE.md
 START_APP.bat
+restart-backend.bat
+quick-test.bat
+test-agent.py
+RENDER_VERCEL_DEPLOY.md
+
+# Sensitive data files
+backend/results.json
+results.json
+*.pem
+*.key
+*.crt
+*.p12
+*.pfx
+
+# API Keys and tokens (extra safety)
+*_API_KEY*
+*_TOKEN*
+*secrets*
+*credentials*
+
+# Database files
+*.db
+*.sqlite
+*.sqlite3
 
 # Python
 __pycache__/
 *.py[cod]
 .pytest_cache/
 .mypy_cache/
+*.pyc
+*.pyo
+*.pyd
+.Python
+*.so
+*.egg
+*.egg-info/
+dist/
+build/
+*.cover
+.coverage
+htmlcov/
+
+# Temporary files and directories
+*.tmp
+*.temp
+temp/
+tmp/
+.cache/
+
+# Docker
+docker-compose.override.yml
+.dockerignore
+
+# IDE and editor files
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.swp
+*.swo
+*~
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Test output
+test-results/
+coverage/

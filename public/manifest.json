@@ -1,0 +1,16 @@
+{
+  "name": "AUTOFIX AI - CI/CD Healing Agent",
+  "short_name": "AUTOFIX AI",
+  "description": "Autonomous multi-agent system that detects and fixes CI/CD failures using AI",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "type": "image/svg+xml",
+      "sizes": "any"
+    }
+  ],
+  "theme_color": "#3B82F6",
+  "background_color": "#1F2937",
+  "display": "standalone",
+  "start_url": "/"
+}

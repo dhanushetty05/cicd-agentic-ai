@@ -1,0 +1,27 @@
+<svg width="64" height="64" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- Background Circle with Gradient -->
+  <defs>
+    <linearGradient id="bgGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#3B82F6;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#8B5CF6;stop-opacity:1" />
+    </linearGradient>
+    <linearGradient id="iconGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#60A5FA;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#A78BFA;stop-opacity:1" />
+    </linearGradient>
+  </defs>
+  
+  <!-- Background -->
+  <rect width="64" height="64" rx="12" fill="url(#bgGradient)"/>
+  
+  <!-- Wrench Icon (Fix/Repair Symbol) -->
+  <path d="M42 24L40 22C39.5 21.5 38.7 21.5 38.2 22L28 32.2C27.5 32.7 27.5 33.5 28 34L30 36L22 44C21.5 44.5 21.5 45.3 22 45.8L24.2 48C24.7 48.5 25.5 48.5 26 48L34 40L36 42C36.5 42.5 37.3 42.5 37.8 42L48 31.8C48.5 31.3 48.5 30.5 48 30L46 28L44 30L42 28L44 26L42 24Z" fill="white" opacity="0.95"/>
+  
+  <!-- Checkmark Symbol (Success/Fix) -->
+  <path d="M20 26L24 30L28 26" stroke="#10B981" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  
+  <!-- AI Sparkle -->
+  <circle cx="18" cy="18" r="2" fill="#F59E0B" opacity="0.9"/>
+  <circle cx="46" cy="18" r="1.5" fill="#F59E0B" opacity="0.7"/>
+  <circle cx="50" cy="46" r="2" fill="#10B981" opacity="0.8"/>
+</svg>

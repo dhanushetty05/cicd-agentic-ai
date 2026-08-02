@@ -1,6 +1,41 @@
 version: "3.9"
 
 services:
+  # PostgreSQL Database
+  postgres:
+    image: postgres:16-alpine
+    container_name: autofix_postgres
+    environment:
+      - POSTGRES_USER=autofix
+      - POSTGRES_PASSWORD=autofix_password
+      - POSTGRES_DB=autofix_db
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - agent_network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U autofix"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Redis Cache
+  redis:
+    image: redis:7-alpine
+    container_name: autofix_redis
+    command: redis-server --appendonly yes
+    volumes:
+      - redis_data:/data
+    networks:
+      - agent_network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
   # FastAPI Backend
   backend:
     build:
@@ -15,12 +50,19 @@ services:
       - GOOGLE_API_KEY=${GOOGLE_API_KEY:-}
       - GITHUB_TOKEN=${GITHUB_TOKEN:-}
       - LOG_LEVEL=info
+      - DATABASE_URL=postgresql://autofix:autofix_password@postgres:5432/autofix_db
+      - REDIS_URL=redis://redis:6379/0
     volumes:
       - ./backend:/app
       - /var/run/docker.sock:/var/run/docker.sock
       - agent_workdir:/tmp/agent
     networks:
       - agent_network
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
     restart: unless-stopped
     mem_limit: 2g
     cpus: "1.0"
@@ -30,6 +72,31 @@ services:
       timeout: 10s
       retries: 3
       start_period: 15s
+
+  # Celery Worker
+  # celery_worker:
+  #   build:
+  #     context: ./backend
+  #     dockerfile: Dockerfile
+  #   container_name: autofix_celery
+  #   command: celery -A tasks worker --loglevel=info
+  #   environment:
+  #     - OPENAI_API_KEY=${OPENAI_API_KEY:-}
+  #     - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
+  #     - GOOGLE_API_KEY=${GOOGLE_API_KEY:-}
+  #     - GITHUB_TOKEN=${GITHUB_TOKEN:-}
+  #     - DATABASE_URL=postgresql://autofix:autofix_password@postgres:5432/autofix_db
+  #     - REDIS_URL=redis://redis:6379/0
+  #   volumes:
+  #     - ./backend:/app
+  #     - /var/run/docker.sock:/var/run/docker.sock
+  #     - agent_workdir:/tmp/agent
+  #   networks:
+  #     - agent_network
+  #   depends_on:
+  #     - postgres
+  #     - redis
+  #   restart: unless-stopped 
 
   # React Frontend
   frontend:
@@ -52,6 +119,10 @@ services:
     restart: unless-stopped
 
 volumes:
+  postgres_data:
+    driver: local
+  redis_data:
+    driver: local
   agent_workdir:
     driver: local
 

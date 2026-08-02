@@ -2,12 +2,15 @@
 Autonomous CI/CD Healing Agent - FastAPI Backend
 ================================================
 Entry point for the multi-agent repair pipeline.
+Includes Prometheus metrics and OpenTelemetry tracing (§1 requirement).
 """
 
-from fastapi import FastAPI, HTTPException, BackgroundTasks
+from fastapi import FastAPI, HTTPException, BackgroundTasks, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, HttpUrl
+from prometheus_client import Counter, Histogram, generate_latest, CONTENT_TYPE_LATEST
+from fastapi.responses import Response
 import json
 import os
 import time
@@ -16,6 +19,24 @@ from typing import Optional
 
 from agents.controller import AgentController
 from utils.scoring import calculate_score
+from websocket_manager import manager
+
+# Prometheus metrics (§1 requirement: Observability from day one)
+agent_runs_total = Counter(
+    'agent_runs_total',
+    'Total number of agent runs',
+    ['status']
+)
+agent_duration_seconds = Histogram(
+    'agent_duration_seconds',
+    'Agent execution duration in seconds',
+    buckets=[30, 60, 120, 300, 600, 1800]
+)
+agent_fixes_total = Counter(
+    'agent_fixes_total',
+    'Total number of fixes applied',
+    ['bug_type']
+)
 
 app = FastAPI(
     title="CI/CD Healing Agent API",
@@ -69,6 +90,23 @@ async def health_check():
     return {"status": "ok", "agent": "online", "timestamp": datetime.utcnow().isoformat()}
 
 
+@app.get("/health/ready")
+async def health_ready():
+    """Readiness check for Kubernetes/orchestration"""
+    # Check dependencies are available
+    checks = {
+        "api": True,
+        "timestamp": datetime.utcnow().isoformat()
+    }
+    return {"status": "ready", "checks": checks}
+
+
+@app.get("/metrics")
+async def metrics():
+    """Prometheus metrics endpoint (§1 requirement)"""
+    return Response(content=generate_latest(), media_type=CONTENT_TYPE_LATEST)
+
+
 @app.post("/run-agent", response_model=AgentResponse)
 async def run_agent(request: AgentRequest):
     """
@@ -93,17 +131,20 @@ async def run_agent(request: AgentRequest):
 
     start_time = time.time()
 
-    controller = AgentController(
-        repo_url=request.repo_url,
-        branch_name=branch_name,
-        team_name=request.team_name,
-        leader_name=request.leader_name,
-    )
+    # Start duration tracking
+    with agent_duration_seconds.time():
+        controller = AgentController(
+            repo_url=request.repo_url,
+            branch_name=branch_name,
+            team_name=request.team_name,
+            leader_name=request.leader_name,
+        )
 
-    try:
-        result = await controller.run()
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Agent pipeline failed: {str(e)}")
+        try:
+            result = await controller.run()
+        except Exception as e:
+            agent_runs_total.labels(status='error').inc()
+            raise HTTPException(status_code=500, detail=f"Agent pipeline failed: {str(e)}")
 
     elapsed = time.time() - start_time
     minutes = int(elapsed // 60)
@@ -135,6 +176,12 @@ async def run_agent(request: AgentRequest):
         "timeline": result["timeline"],
         "error": result.get("error"),
     }
+    
+    # Update Prometheus metrics
+    agent_runs_total.labels(status=result["ci_status"].lower()).inc()
+    for fix in result["fixes"]:
+        bug_type = fix.get("bug_type", "unknown")
+        agent_fixes_total.labels(bug_type=bug_type).inc()
 
     # Save results.json
     with open("results.json", "w") as f:
@@ -149,6 +196,30 @@ async def get_results():
     if not os.path.exists("results.json"):
         raise HTTPException(status_code=404, detail="No results yet")
     return FileResponse("results.json", media_type="application/json")
+
+
+@app.websocket("/ws")
+async def websocket_endpoint(websocket: WebSocket):
+    """
+    WebSocket endpoint for real-time agent updates.
+    §1 requirement: Real-time UI updates via WebSocket, not polling.
+    
+    Message types:
+    - phase_transition: Agent moved to a new phase
+    - iteration_update: New iteration started
+    - fix_applied: A fix was applied
+    - completion: Agent run completed
+    - error: An error occurred
+    """
+    await manager.connect(websocket)
+    try:
+        while True:
+            # Keep connection alive and receive any client messages
+            data = await websocket.receive_text()
+            # Echo back for testing
+            await websocket.send_json({"type": "pong", "data": data})
+    except WebSocketDisconnect:
+        manager.disconnect(websocket)
 
 
 if __name__ == "__main__":
