@@ -110,3 +110,5 @@ desktop.ini
 # Test output
 test-results/
 coverage/
+.vercel
+.env*
