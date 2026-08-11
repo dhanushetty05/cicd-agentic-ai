@@ -1543,7 +1543,7 @@ If this project helped you or impressed you, consider:
 
 **⚡ This README demonstrates enterprise-level engineering skills across:**
 
-`System Design` • `Backend Development` • `AI/ML Engineering` • `DevOps` • `Security` • `Scalability` • `Production Readiness`.
+`System Design` • `Backend Development` • `AI/ML Engineering` • `DevOps` • `Security` • `Scalability` • `Production Readiness`
 
 ---
 
